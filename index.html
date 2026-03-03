@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Szakdolgozat Tinder – Téma-generátor</title>
+  <title>TÉMATINDER</title>
   <style>
     :root{
       --bg: #0b1020;
@@ -296,8 +296,8 @@
   <div class="wrap">
     <header>
       <div class="title">
-        <h1>🃏 Szakdolgozat Tinder – Téma-generátor</h1>
-        <p class="sub">Egy kattintás → kapsz egy <b>Jelenség + Tér/közeg + Nézőpont</b> kombót. Csoportoknak tökéletes: húzzatok, majd fogalmazzatok belőle kutatási kérdést.</p>
+        <h1>TÉMATINDER</h1>
+        <p class="sub">Egy kattintás → kapsz egy <b>Jelenség + Tér/közeg + Nézőpont</b> kombót. Sorsolj, majd fogalmazz belőle kutatási kérdést.</p>
       </div>
       <div class="pill" title="Gyorsbillentyűk">
         <span>⚡</span>
@@ -315,4 +315,291 @@
             <span>AI-generált tartalom</span> + <span>Instagram</span> + <span>vizuális retorika</span>
           </p>
           <div class="actions">
-            <button class="
+            <button class="primary" id="btnRoll">Dobd a kombót</button>
+            <button class="ghost" id="btnCopy" title="Másolás a vágólapra">Másolás</button>
+            <button class="ghost" id="btnLock" title="Zárolás: fixálhatod, melyik oszlopból dobjon">Zárolás be/ki</button>
+          </div>
+          <p class="hint" id="hint">Tipp: a dobás után kérdezzetek rá: <i>„kiknél?”, „hol?”, „milyen anyagból?”, „milyen módszerrel?”</i> — és máris közelít a szakdolgozat-téma.</p>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="card">
+          <h2>🧩 Kártyapakli</h2>
+          <div class="rows">
+            <div class="row">
+              <small><b>A</b> – Jelenség</small>
+              <div id="listA"></div>
+            </div>
+            <div class="row">
+              <small><b>B</b> – Tér / közeg</small>
+              <div id="listB"></div>
+            </div>
+            <div class="row">
+              <small><b>C</b> – Nézőpont</small>
+              <div id="listC"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>🛠️ Beállítások</h2>
+          <div class="controls">
+            <div class="ctrl">
+              <label for="mode">Dobás mód</label>
+              <select id="mode">
+                <option value="random">Teljesen véletlen</option>
+                <option value="noRepeat">Ne ismételjen azonnal</option>
+                <option value="roundRobin">Körbejáró (óra-csoportoknak)</option>
+              </select>
+            </div>
+            <div class="ctrl">
+              <label for="groups">Hány csoport van? (körbejáró módhoz)</label>
+              <input id="groups" type="number" min="1" max="50" value="6" />
+            </div>
+            <div class="ctrl">
+              <label>Zárolás (ha be van kapcsolva):</label>
+              <div style="display:grid; gap:10px; grid-template-columns: 1fr;">
+                <select id="lockA" aria-label="A zárolás">
+                  <option value="">A: (nincs fixálva)</option>
+                </select>
+                <select id="lockB" aria-label="B zárolás">
+                  <option value="">B: (nincs fixálva)</option>
+                </select>
+                <select id="lockC" aria-label="C zárolás">
+                  <option value="">C: (nincs fixálva)</option>
+                </select>
+              </div>
+              <p class="hint">Pl. fixáld a platformot <b>TikTok</b>-ra, és csak A+C dobáljon.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="card" style="background: rgba(255,255,255,.06);">
+        <p style="margin:0 0 8px;">
+          Mini-játékszabály: dobás után 10 perc alatt írjatok <b>1 kutatási kérdést</b> és <b>1 lehetséges adatforrást</b> (posztok, cikkek, kommentek, interjúk, kampányanyag, stb.).
+        </p>
+        <p style="margin:0;">
+          Gyorsbillentyűk: <span class="kbd">Enter</span> dobás, <span class="kbd">C</span> másolás.
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">Másolva ✅</div>
+
+  <script>
+    // --- Paklik ---
+    const A = [
+      "algoritmus",
+      "vizuális kultúra",
+      "politikai kampány",
+      "podcast",
+      "fandom",
+      "AI-generált tartalom",
+      "reality show",
+      "platformfüggőség",
+      "mém",
+      "testreprezentáció",
+    ];
+
+    const B = [
+      "TikTok",
+      "magyar sajtó",
+      "egy konkrét YouTube-csatorna",
+      "Reddit",
+      "egy egyetemi közeg",
+      "egy konkrét kampány",
+      "Instagram",
+    ];
+
+    const C = [
+      "gender",
+      "narratíva",
+      "diskurzuselemzés",
+      "vizuális retorika",
+      "reprezentáció",
+      "platformlogika",
+      "algoritmikus láthatóság",
+      "közösségépítés",
+      "emocionális dinamika",
+    ];
+
+    // --- UI elemek ---
+    const comboLine = document.getElementById('comboLine');
+    const btnRoll = document.getElementById('btnRoll');
+    const btnCopy = document.getElementById('btnCopy');
+    const btnLock = document.getElementById('btnLock');
+    const toast = document.getElementById('toast');
+
+    const modeSel = document.getElementById('mode');
+    const groupsInp = document.getElementById('groups');
+
+    const listA = document.getElementById('listA');
+    const listB = document.getElementById('listB');
+    const listC = document.getElementById('listC');
+
+    const seedTag = document.getElementById('seedTag');
+
+    const lockA = document.getElementById('lockA');
+    const lockB = document.getElementById('lockB');
+    const lockC = document.getElementById('lockC');
+
+    let lockEnabled = false;
+
+    // --- Állapot az ismétlés elkerüléshez ---
+    let lastPick = { a: null, b: null, c: null };
+
+    // --- Round-robin állapot ---
+    let rr = { idx: 0, a: 0, b: 0, c: 0 };
+
+    function renderList(target, arr){
+      target.innerHTML = arr.map(x => `<span class="tag" style="margin:4px 6px 0 0; display:inline-flex;">${escapeHtml(x)}</span>`).join('');
+    }
+
+    function fillLockSelect(sel, arr, prefix){
+      // keep first option (empty)
+      const first = sel.querySelector('option[value=""]');
+      sel.innerHTML = '';
+      sel.appendChild(first);
+      arr.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.textContent = `${prefix}: ${item}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function escapeHtml(s){
+      return String(s)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'",'&#39;');
+    }
+
+    function pickRandom(arr, avoid){
+      if(arr.length === 1) return arr[0];
+      let v;
+      let tries = 0;
+      do {
+        v = arr[Math.floor(Math.random() * arr.length)];
+        tries++;
+      } while (avoid && v === avoid && tries < 20);
+      return v;
+    }
+
+    function getLockedOrPick(sel, arr, avoid){
+      const lockedVal = (lockEnabled ? sel.value : "");
+      if(lockedVal) return lockedVal;
+      const mode = modeSel.value;
+      if(mode === 'roundRobin'){
+        // round robin index separate per deck
+        // (wrap) and also offset by current group idx
+        return null; // handled elsewhere
+      }
+      if(mode === 'noRepeat') return pickRandom(arr, avoid);
+      return pickRandom(arr, null);
+    }
+
+    function roll(){
+      const mode = modeSel.value;
+
+      let a, b, c;
+
+      if(mode === 'roundRobin'){
+        const g = Math.max(1, Math.min(50, parseInt(groupsInp.value || '1', 10)));
+        // Each roll advances group index; within each roll, select by rotating indices
+        rr.idx = (rr.idx + 1) % g;
+        rr.a = (rr.a + 1) % A.length;
+        rr.b = (rr.b + 1) % B.length;
+        rr.c = (rr.c + 1) % C.length;
+
+        a = lockEnabled && lockA.value ? lockA.value : A[(rr.a + rr.idx) % A.length];
+        b = lockEnabled && lockB.value ? lockB.value : B[(rr.b + rr.idx) % B.length];
+        c = lockEnabled && lockC.value ? lockC.value : C[(rr.c + rr.idx) % C.length];
+
+        seedTag.textContent = `körbejáró · csoport #${rr.idx + 1}/${g}`;
+      } else {
+        a = getLockedOrPick(lockA, A, lastPick.a);
+        b = getLockedOrPick(lockB, B, lastPick.b);
+        c = getLockedOrPick(lockC, C, lastPick.c);
+
+        // If roundRobin not used, getLockedOrPick can return null only if bug — guard.
+        if(a === null) a = pickRandom(A, mode === 'noRepeat' ? lastPick.a : null);
+        if(b === null) b = pickRandom(B, mode === 'noRepeat' ? lastPick.b : null);
+        if(c === null) c = pickRandom(C, mode === 'noRepeat' ? lastPick.c : null);
+
+        seedTag.textContent = (mode === 'noRepeat') ? 'no-repeat' : 'véletlen';
+      }
+
+      lastPick = { a, b, c };
+
+      comboLine.innerHTML = `<span>${escapeHtml(a)}</span> + <span>${escapeHtml(b)}</span> + <span>${escapeHtml(c)}</span>`;
+    }
+
+    async function copyCombo(){
+      const text = comboLine.textContent.trim();
+      try{
+        await navigator.clipboard.writeText(text);
+        showToast('Másolva ✅');
+      } catch (e){
+        // Fallback
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Másolva ✅');
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1200);
+    }
+
+    function toggleLock(){
+      lockEnabled = !lockEnabled;
+      btnLock.textContent = lockEnabled ? 'Zárolás: BE' : 'Zárolás: KI';
+      btnLock.classList.toggle('primary', lockEnabled);
+      showToast(lockEnabled ? 'Zárolás: BE' : 'Zárolás: KI');
+    }
+
+    // --- Init ---
+    renderList(listA, A);
+    renderList(listB, B);
+    renderList(listC, C);
+
+    fillLockSelect(lockA, A, 'A');
+    fillLockSelect(lockB, B, 'B');
+    fillLockSelect(lockC, C, 'C');
+
+    btnRoll.addEventListener('click', roll);
+    btnCopy.addEventListener('click', copyCombo);
+    btnLock.addEventListener('click', toggleLock);
+
+    document.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter') {
+        e.preventDefault();
+        roll();
+      }
+      if(e.key.toLowerCase() === 'c'){
+        // avoid copying while typing in inputs
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if(tag === 'input' || tag === 'select' || tag === 'textarea') return;
+        copyCombo();
+      }
+    });
+
+    // First roll for freshness
+    roll();
+  </script>
+</body>
+</html>
